@@ -19,6 +19,10 @@ export type HighwaySettings = {
   camShiftY: number;
   camX: number;
   camY: number;
+  cloudCover: number;
+  cloudHaze: number;
+  cloudPuffSpan: number;
+  cloudSoftness: number;
   dpr: number;
   grain: number;
   iterations: number;
@@ -70,6 +74,10 @@ uniform float u_camPitch;
 uniform float u_camFov;
 uniform float u_camShiftX;
 uniform float u_camShiftY;
+uniform float u_cloudCover;
+uniform float u_cloudHaze;
+uniform float u_cloudPuffSpan;
+uniform float u_cloudSoftness;
 uniform vec3 u_backgroundColor;
 uniform float u_backgroundAlpha;
 
@@ -110,6 +118,17 @@ float computeStructuralDensity(vec3 pos) {
   return dot(cos(structuralBasis * pos), sin(phaseShift * pos * structuralBasis));
 }
 
+float computeCloudField(vec3 pos, float baseNoise, float detailNoise) {
+  float largePuff = 0.5 + 0.5 * sin(
+    computeStructuralDensity(pos) * 1.45 + dot(pos, vec3(0.17, 0.11, 0.23))
+  );
+  float foldedDetail = 0.5 + 0.5 * cos(
+    baseNoise * 2.2 + detailNoise * 48.0 + dot(pos.xy, vec2(0.23, 0.17))
+  );
+
+  return smoothstep(0.08, 0.96, mix(largePuff, foldedDetail, 0.38));
+}
+
 float getFilmGrain(vec3 seed3D) {
   seed3D = fract(seed3D * 0.1031);
   seed3D += dot(seed3D, seed3D.zyx + 31.32);
@@ -147,8 +166,29 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
         stepDistance = 0.005 + abs(detailNoise - baseNoise) * 0.7;
 
-        float heightMod = sin(samplePos.z * 2.0 + abs(samplePos.x) * 0.5) * 0.5;
-        stepDistance += abs(rayOrigin.y + heightMod) * 0.4;
+        float cloudSoftness = clamp(u_cloudSoftness, 0.01, 4.0);
+        float cloudBlend = clamp((u_cloudCover * 0.65) + (u_cloudHaze * 0.45), 0.0, 1.0);
+        float heightMod = sin(samplePos.z * 2.0 + abs(samplePos.x) * 0.5) * mix(0.5, 0.18, cloudBlend);
+        stepDistance += abs(rayOrigin.y + heightMod) * mix(0.4, 0.18, cloudBlend);
+
+        vec3 driftingCloudPos = samplePos * max(u_cloudPuffSpan, 0.05);
+        driftingCloudPos += vec3(globalTime * 0.035, globalTime * 0.012, -globalTime * 0.055);
+        driftingCloudPos.xz += vec2(
+          sin(samplePos.y * 0.55 + globalTime * 0.08),
+          cos(samplePos.x * 0.28 - globalTime * 0.04)
+        ) * 0.22;
+
+        float cloudField = computeCloudField(driftingCloudPos, baseNoise, detailNoise);
+        float altitudeEnvelope =
+          smoothstep(-2.4, 0.8, samplePos.y) *
+          (1.0 - smoothstep(2.8, 6.2, samplePos.y));
+        float coverThreshold = mix(0.78, 0.28, clamp(u_cloudCover, 0.0, 1.0));
+        float cloudEdge = mix(0.035, 0.32, clamp(cloudSoftness / 2.5, 0.0, 1.0));
+        float cloudMask = smoothstep(
+          coverThreshold - cloudEdge,
+          coverThreshold + cloudEdge,
+          cloudField + altitudeEnvelope * 0.14
+        );
 
         float safeStep = stepDistance * u_stepPrecision;
         rayOrigin += viewDir * safeStep;
@@ -157,11 +197,24 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float wavePhase = colorPhase + length(rayOrigin.xz * 0.1) + 2.0;
         vec3 spectrumShift = vec3(3.0, 1.5, 0.5);
         vec3 spectralGlow = 1.0 + 1.5 * sin(wavePhase + spectrumShift);
+        vec3 warmCloud = vec3(1.08, 0.93, 0.76);
+        vec3 coolCloud = vec3(0.62, 0.74, 0.96);
+        vec3 hazeTint = vec3(0.42, 0.55, 0.78);
+        vec3 cloudTint = mix(warmCloud, coolCloud, clamp(samplePos.y * 0.18 + 0.46, 0.0, 1.0));
+        vec3 cloudGlow = mix(cloudTint, hazeTint, clamp(u_cloudHaze, 0.0, 1.0) * 0.55);
+        cloudGlow *= 0.72 + cloudMask * 1.85;
 
         float rawDensity = 1.0 / stepDistance;
         float sharpDensity = pow(rawDensity, u_surfaceSolidity) * 0.15;
+        float cloudDensity =
+          (0.06 + cloudMask * 0.34) *
+          pow(max(cloudMask, 0.0), mix(1.75, 0.62, clamp(cloudSoftness / 2.5, 0.0, 1.0))) /
+          max(stepDistance, 0.01);
 
-        lightAccumulator += (spectralGlow * sharpDensity) * u_stepPrecision;
+        vec3 mixedGlow = mix(spectralGlow, cloudGlow, cloudBlend);
+        float mixedDensity = mix(sharpDensity, cloudDensity, cloudBlend);
+
+        lightAccumulator += (mixedGlow * mixedDensity) * u_stepPrecision;
       }
 
       lightAccumulator *= u_globalLuminance;
@@ -224,6 +277,10 @@ export function getHighwaySettings(state: ToolcraftState): HighwaySettings {
     camShiftY: numberValue(values["camera.shiftY"], 1),
     camX: numberValue(values["camera.x"], 2.8),
     camY: numberValue(values["camera.y"], -1),
+    cloudCover: numberValue(values["cloud.cover"], 0.72),
+    cloudHaze: numberValue(values["cloud.haze"], 0.65),
+    cloudPuffSpan: numberValue(values["cloud.puffSpan"], 0.85),
+    cloudSoftness: numberValue(values["cloud.softness"], 1.4),
     dpr: numberValue(values["render.dpr"], 0.7),
     grain: numberValue(values["visual.grain"], 0.04),
     iterations: numberValue(values["engine.iterations"], 28.6),
@@ -264,6 +321,10 @@ function createHighwayTarget(
       u_camPosY: { value: -1 },
       u_camShiftX: { value: 1 },
       u_camShiftY: { value: 1 },
+      u_cloudCover: { value: 0.72 },
+      u_cloudHaze: { value: 0.65 },
+      u_cloudPuffSpan: { value: 0.85 },
+      u_cloudSoftness: { value: 1.4 },
       u_globalLuminance: { value: 5.1 },
       u_grainIntensity: { value: 0.04 },
       u_rayIterations: { value: 28.6 },
@@ -295,6 +356,10 @@ function updateHighwayUniforms(
   uniforms.u_camPosY.value = settings.camY;
   uniforms.u_camShiftX.value = settings.camShiftX;
   uniforms.u_camShiftY.value = settings.camShiftY;
+  uniforms.u_cloudCover.value = settings.cloudCover;
+  uniforms.u_cloudHaze.value = settings.cloudHaze;
+  uniforms.u_cloudPuffSpan.value = settings.cloudPuffSpan;
+  uniforms.u_cloudSoftness.value = settings.cloudSoftness;
   uniforms.u_globalLuminance.value = settings.luminance;
   uniforms.u_grainIntensity.value = settings.grain;
   uniforms.u_rayIterations.value = settings.iterations;

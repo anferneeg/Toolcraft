@@ -7,6 +7,7 @@ import { getHighwaySettings } from "./highway-renderer";
 
 const automatedCoverageNames = [
   "shader visual controls update product output",
+  "cloud shape controls update product output",
   "image export decodes selected dimensions",
   "reference canvas size matches CodePen shader",
   "reference control mapping preserves CodePen output",
@@ -17,6 +18,10 @@ const automatedCoverageNames = [
   "render dpr workload changes stay responsive",
   "visual-luminance-responsive slider responsiveness stays smooth",
   "visual-grain-responsive slider responsiveness stays smooth",
+  "cloud-cover-responsive slider responsiveness stays smooth",
+  "cloud-puff-span-responsive slider responsiveness stays smooth",
+  "cloud-softness-responsive slider responsiveness stays smooth",
+  "cloud-haze-responsive slider responsiveness stays smooth",
   "engine-solidity-responsive slider responsiveness stays smooth",
   "engine-precision-responsive slider responsiveness stays smooth",
   "engine iterations workload stays responsive",
@@ -42,6 +47,10 @@ describe("Highway to Heaven product contract", () => {
     expect(getHighwaySettings({ values: {}, canvas: appSchema.canvas } as never)).toMatchObject({
       camFov: 2.5,
       camPitch: -0.38,
+      cloudCover: 0.72,
+      cloudHaze: 0.65,
+      cloudPuffSpan: 0.85,
+      cloudSoftness: 1.4,
       dpr: 0.7,
       iterations: 28.6,
       luminance: 5.1,

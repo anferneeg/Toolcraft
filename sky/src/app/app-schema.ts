@@ -84,6 +84,63 @@ export const appSchema = defineToolcraft({
         },
         {
           controls: {
+            cover: {
+              defaultValue: 0.72,
+              label: "Cover",
+              max: 1,
+              min: 0,
+              orderRole: "strength",
+              performanceReason:
+                "Cover updates the shader cloud density threshold without changing render workload.",
+              performanceRole: "responsiveness",
+              step: 0.05,
+              target: "cloud.cover",
+              type: "slider",
+            },
+            haze: {
+              defaultValue: 0.65,
+              label: "Haze",
+              max: 1,
+              min: 0,
+              orderRole: "strength",
+              performanceReason:
+                "Haze blends the spectral shader glow toward cloud tint through uniforms only.",
+              performanceRole: "responsiveness",
+              step: 0.05,
+              target: "cloud.haze",
+              type: "slider",
+            },
+            puffSpan: {
+              defaultValue: 0.85,
+              label: "Puff span",
+              max: 2.5,
+              min: 0.25,
+              orderRole: "detail",
+              performanceReason:
+                "Puff span updates the shader cloud-noise frequency without changing loop count.",
+              performanceRole: "responsiveness",
+              step: 0.05,
+              target: "cloud.puffSpan",
+              type: "slider",
+            },
+            softness: {
+              defaultValue: 1.4,
+              label: "Softness",
+              max: 2.5,
+              min: 0.2,
+              orderRole: "detail",
+              performanceReason:
+                "Softness updates the shader cloud edge curve without changing render workload.",
+              performanceRole: "responsiveness",
+              step: 0.1,
+              target: "cloud.softness",
+              type: "slider",
+            },
+          },
+          title: "Cloud Shape",
+        },
+        {
+          controls: {
             solidity: {
               defaultValue: 1.1,
               label: "Solidity",

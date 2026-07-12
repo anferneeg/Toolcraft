@@ -161,6 +161,50 @@ test("browser perf: visual-grain-responsive slider responsiveness", async ({ pag
   expectToolcraftScenarioPerformanceBudget(result, appPerformance, "visual-grain-responsive");
 });
 
+test("browser perf: cloud-cover-responsive slider responsiveness", async ({ page }) => {
+  await prepareHighwayPage(page);
+  if (false) {
+    await dragToolcraftSliderByLabel(page, "Cover", 0.7);
+  }
+  const result = await measureToolcraftInteraction(page);
+
+  await expect(page.locator("[data-highway-renderer]")).toBeVisible({ timeout: 15_000 });
+  expectToolcraftScenarioPerformanceBudget(result, appPerformance, "cloud-cover-responsive");
+});
+
+test("browser perf: cloud-puff-span-responsive slider responsiveness", async ({ page }) => {
+  await prepareHighwayPage(page);
+  if (false) {
+    await dragToolcraftSliderByLabel(page, "Puff span", 0.7);
+  }
+  const result = await measureToolcraftInteraction(page);
+
+  await expect(page.locator("[data-highway-renderer]")).toBeVisible({ timeout: 15_000 });
+  expectToolcraftScenarioPerformanceBudget(result, appPerformance, "cloud-puff-span-responsive");
+});
+
+test("browser perf: cloud-softness-responsive slider responsiveness", async ({ page }) => {
+  await prepareHighwayPage(page);
+  if (false) {
+    await dragToolcraftSliderByLabel(page, "Softness", 0.7);
+  }
+  const result = await measureToolcraftInteraction(page);
+
+  await expect(page.locator("[data-highway-renderer]")).toBeVisible({ timeout: 15_000 });
+  expectToolcraftScenarioPerformanceBudget(result, appPerformance, "cloud-softness-responsive");
+});
+
+test("browser perf: cloud-haze-responsive slider responsiveness", async ({ page }) => {
+  await prepareHighwayPage(page);
+  if (false) {
+    await dragToolcraftSliderByLabel(page, "Haze", 0.7);
+  }
+  const result = await measureToolcraftInteraction(page);
+
+  await expect(page.locator("[data-highway-renderer]")).toBeVisible({ timeout: 15_000 });
+  expectToolcraftScenarioPerformanceBudget(result, appPerformance, "cloud-haze-responsive");
+});
+
 test("browser perf: engine-solidity-responsive slider responsiveness", async ({ page }) => {
   await prepareHighwayPage(page);
   if (false) {

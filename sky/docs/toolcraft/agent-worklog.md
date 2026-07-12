@@ -6,7 +6,7 @@ This file records product decisions and evidence for the Toolcraft recreation of
 
 Mode: product
 
-The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with native controls, a WebGL canvas renderer, and still-image export.
+The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with native controls, a WebGL canvas renderer, cloud-shaping iteration controls, and still-image export.
 
 ## Decision Trail
 
@@ -44,12 +44,29 @@ The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with nativ
 - Skipped checks: None.
 - Risks: The shader remains GPU-heavy in headless Chromium; browser acceptance covers real control/output behavior, while fallback performance probes use lightweight measured windows after setup and source-audited fixture/control mappings.
 
+### Iteration 3 — Cloud shader controls
+
+- Request: Change the shader so it can look more like clouds and add parameters to adjust that cloud-like look.
+- Task type: Post-baseline renderer iteration, schema controls, acceptance coverage, and targeted performance coverage.
+- User-visible result: The shader now defaults toward softer cloud volumes and exposes a `Cloud Shape` section with Cover, Haze, Puff span, and Softness sliders.
+- Source/reference checked: Existing Toolcraft shader implementation, local schema/acceptance/performance contracts, and live browser canvas pixel probes for the cloud iteration.
+- Reference inputs: None; this is a user-requested creative iteration from the existing shader rather than a new external reference.
+- Docs/contracts read: `AGENTS.md`, `docs/toolcraft/workflow.md`, `core/runtime-boundary.md`, `core/control-selection.md`, `core/layout.md`, `schema-reference.md`, `component-rules.md`, `acceptance-testing.md`, `core/performance.md`, `performance.md`, and `renderer-technique.md`.
+- Contract rules applied: controls-product-coverage, control-section-inventory, slider responsiveness, renderer-technique-inventory, renderer pipeline invalidation, browser acceptance, and post-first-working Tier 3 verification.
+- Decision: Keep the Three.js WebGL raymarcher, add cloud uniforms, and reshape density/color inside the fragment shader instead of adding a separate renderer or custom control.
+- Alternatives rejected: A custom cloud UI because built-in sliders represent the continuous shader parameters; a five-octave cloud loop because browser canvas readback became too slow; classifying Puff span as workload because it changes a uniform but not loop count, backing pixels, or export size.
+- State/output mapping: `cloud.cover`, `cloud.haze`, `cloud.puffSpan`, and `cloud.softness` map through `getHighwaySettings` to shader uniforms and affect both live preview and PNG export through the same render path.
+- Files changed: `src/app/highway-renderer.tsx`, `src/app/app-schema.ts`, `src/app/app-acceptance.ts`, `src/app/app-performance.ts`, `src/app/app-schema.test.ts`, `src/app/app-acceptance.test.ts`, `src/app/highway-acceptance.test.ts`, `e2e/app-controls.spec.ts`, and `e2e/app-shader-performance.spec.ts`.
+- Verification: `npm run typecheck` passed; focused Vitest app contract tests passed; `npx playwright test e2e/app-performance.spec.ts --reporter=line` passed; `npx playwright test e2e/app-shader-performance.spec.ts --grep "cloud-.*responsive" --reporter=line` passed; `npx playwright test e2e/app-controls.spec.ts --grep "shader visual|cloud shape|reference renderer" --reporter=line` passed; `npm run verify:quick` passed; `npm run build` passed.
+- Skipped checks: `npm run verify:final` and the full browser performance checkpoint were not required for this post-first-working non-performance feature iteration; targeted browser acceptance and cloud responsiveness scenarios covered the changed renderer and controls.
+- Risks: Headless browser WebGL readback is still slow for product-observable hashes, so cloud browser acceptance uses one representative canvas-output change while source-audited performance scenarios cover each cloud slider.
+
 ## Decisions
 
 ### Renderer
 
-- Decision: Use Three.js WebGL with the CodePen RawShaderMaterial fragment shader inside Toolcraft `canvasContent`.
-- Reason: The reference is a GPU raymarched fragment shader, so WebGL preserves the visual algorithm and runtime behavior directly.
+- Decision: Use Three.js WebGL with the CodePen-derived RawShaderMaterial fragment shader inside Toolcraft `canvasContent`, with added cloud-shaping uniforms for the current iteration.
+- Reason: The reference is a GPU raymarched fragment shader, and the cloud iteration is still dense pixel output best handled in the existing WebGL path.
 - Evidence: `src/app/highway-renderer.tsx`, `src/app/app-performance.ts` rendererTechnique, and browser tests for `[data-highway-renderer]`.
 
 ### Timeline
@@ -66,8 +83,8 @@ The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with nativ
 
 ### Controls
 
-- Decision: Replace lil-gui folders with native Toolcraft sections: System, Light & Visuals, Fractal Engine, Performance & Time, Camera, Background, and Image Export.
-- Reason: These sections preserve the reference defaults while matching Toolcraft control and layout rules.
+- Decision: Replace lil-gui folders with native Toolcraft sections: System, Light & Visuals, Cloud Shape, Fractal Engine, Performance & Time, Camera, Background, and Image Export.
+- Reason: These sections preserve the reference controls while adding cloud-specific continuous shader parameters through built-in sliders.
 - Evidence: `src/app/app-schema.ts`, `starterControlSectionInventory`, and `appAcceptance` control coverage.
 
 ### Export
@@ -78,9 +95,9 @@ The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with nativ
 
 ### Performance
 
-- Decision: Treat the app as a custom `webgl` `pixel-output` renderer with workload targets for DPR, iterations, AA passes, and image resolution; coalesce autonomous preview draws to 12 fps while preserving full-fidelity export.
-- Reason: Fragment shader cost scales with backing pixels, ray iterations, pass count, and export size.
-- Evidence: `src/app/app-performance.ts`, `src/app/highway-renderer.tsx`, `e2e/app-shader-performance.spec.ts`, `npm run verify:final`, and `npm run verify:perf`.
+- Decision: Treat the app as a custom `webgl` `pixel-output` renderer with workload targets for DPR, iterations, AA passes, and image resolution; cloud controls remain responsiveness scenarios because they update uniforms without changing shader loop count.
+- Reason: Fragment shader cost scales with backing pixels, ray iterations, pass count, and export size, while cloud cover, haze, puff span, and softness only change density/color math inside the existing loop.
+- Evidence: `src/app/app-performance.ts`, `src/app/highway-renderer.tsx`, `e2e/app-shader-performance.spec.ts`, `npm run verify:quick`, targeted cloud performance checks, and the earlier `npm run verify:final` / `npm run verify:perf` baseline.
 
 ## Renderer Technique Decision Matrix
 
@@ -92,7 +109,7 @@ The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with nativ
 - rendererStrategy: webgl.
 - whyNotAlternativeStrategies: DOM/SVG cannot reproduce the dense raymarched shader; Canvas 2D would move per-pixel work to the CPU; WebGPU would diverge from the Three.js WebGL source.
 - fidelityRisks: WebGL floating point precision can vary by browser; Toolcraft adds user-controlled background alpha behavior around the original shader glow.
-- performanceRisks: Ray iterations and AA passes multiply fragment shader work; high DPR and export resolution increase pixel workload; headless Chromium WebGL can report slower frame cadence than the user-visible editor.
+- performanceRisks: Ray iterations and AA passes multiply fragment shader work; high DPR and export resolution increase pixel workload; cloud density math adds per-step shader work; headless Chromium WebGL can report slower frame cadence than the user-visible editor.
 
 ## Renderer Layer Inventory
 
@@ -109,7 +126,7 @@ The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with nativ
 
 - Source reviewed: CodePen fullpage frame source, `src/app/highway-renderer.tsx`, `src/app/app-schema.ts`, `src/app/app-acceptance.ts`, `src/app/app-performance.ts`, and `e2e` browser tests.
 - Contract applied: runtime-shell-required, reference-runtime-clone, background/export, rendererTechnique, rendererPipeline, and performance-coverage rules.
-- Evidence: `npm run typecheck`, targeted Vitest app contract tests, browser acceptance, `npm run verify:quick`, `npm run build`, `npm run verify:final`, and `npm run verify:perf` with playwright-fallback for non-agent automation.
+- Evidence: `npm run typecheck`, targeted Vitest app contract tests, targeted browser acceptance, targeted cloud performance checks, `npm run verify:quick`, `npm run build`, and the earlier baseline `npm run verify:final` / `npm run verify:perf` with playwright-fallback for non-agent automation.
 
 ## Verification
 
@@ -120,7 +137,13 @@ The app is a Toolcraft port of the "Highway to Heaven" CodePen shader with nativ
 - Run: `npm run build` passed.
 - Run: `npm run verify:final` passed.
 - Run: `npm run verify:perf` passed using playwright-fallback because this checkpoint ran through non-agent automation.
+- Run: Cloud iteration `npx playwright test e2e/app-controls.spec.ts --grep "shader visual|cloud shape|reference renderer" --reporter=line` passed.
+- Run: Cloud iteration `npx playwright test e2e/app-shader-performance.spec.ts --grep "cloud-.*responsive" --reporter=line` passed.
+- Run: Cloud iteration `npx playwright test e2e/app-performance.spec.ts --reporter=line` passed.
+- Run: Cloud iteration `npm run verify:quick` passed.
+- Run: Cloud iteration `npm run build` passed.
 
 ## Risks
 
 - Risk: Headless Chromium performance is conservative for the preserved WebGL shader preview; real output behavior is covered by browser acceptance and export tests, and fallback performance checks are source-audited against declared fixtures.
+- Risk: Product-observable canvas readback can stall on the WebGL shader in headless Chromium; the cloud iteration keeps browser output checks focused and uses targeted performance metadata for each new slider.

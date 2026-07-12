@@ -57,6 +57,15 @@ test("browser: shader visual controls update product output", async ({ page }) =
   });
 });
 
+test("browser: cloud shape controls update product output", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-highway-renderer]")).toBeVisible();
+
+  await expectToolcraftProductObservableToChange(page, async () => {
+    await dragToolcraftSliderToValue(page, "Cover", 0.25);
+  });
+});
+
 test("browser: render passes discrete slider preserves Toolcraft variant", async ({ page }) => {
   await page.goto("/");
   const field = await getToolcraftFieldByLabel(page, "AA passes");

@@ -78,6 +78,7 @@ describe("appSchema", () => {
     expect(productSections.map((section) => section.title ?? "Export")).toEqual([
       "System",
       "Light & Visuals",
+      "Cloud Shape",
       "Fractal Engine",
       "Performance & Time",
       "Camera",
@@ -106,6 +107,9 @@ describe("appSchema", () => {
         "render.passes",
         "export.image.resolution",
       ]),
+    );
+    expect(appPerformance.scenarios.map((scenario) => scenario.target)).toEqual(
+      expect.arrayContaining(["cloud.cover", "cloud.puffSpan", "cloud.softness", "cloud.haze"]),
     );
   });
 });

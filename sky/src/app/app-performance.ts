@@ -96,6 +96,10 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
         targets: [
           "visual.luminance",
           "visual.grain",
+          "cloud.cover",
+          "cloud.puffSpan",
+          "cloud.softness",
+          "cloud.haze",
           "engine.solidity",
           "engine.precision",
           "engine.iterations",
@@ -152,6 +156,10 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
         inputs: [
           "visual.luminance",
           "visual.grain",
+          "cloud.cover",
+          "cloud.puffSpan",
+          "cloud.softness",
+          "cloud.haze",
           "engine.solidity",
           "engine.precision",
           "engine.iterations",
@@ -187,6 +195,10 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
         inputs: [
           "visual.luminance",
           "visual.grain",
+          "cloud.cover",
+          "cloud.puffSpan",
+          "cloud.softness",
+          "cloud.haze",
           "engine.solidity",
           "engine.precision",
           "engine.iterations",
@@ -218,6 +230,7 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
     exportRenderer: "webgl",
     fidelityRisks: [
       "Browser WebGL implementations can vary slightly in floating point shader precision.",
+      "The cloud controls intentionally reshape the reference raymarch density, so this branch is a creative iteration rather than the exact CodePen baseline.",
       "Toolcraft background transparency adds alpha behavior that the original CodePen did not expose.",
     ],
     layers: [
@@ -247,7 +260,7 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
     previewRenderer: "webgl",
     productRepresentation: "pixel",
     referenceRendererChangeReason:
-      "The reference also uses Three.js WebGL; only the lil-gui shell changed to Toolcraft controls.",
+      "The reference uses Three.js WebGL; this iteration keeps that renderer while adding cloud-shaping uniforms beyond the original lil-gui parameter set.",
     rendererStrategy: "webgl",
     rendererWorkload: "pixel-output",
     sourceRepresentation: "reference-runtime",
@@ -347,6 +360,26 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
       controlLabel: "Grain",
       id: "visual-grain-responsive",
       target: "visual.grain",
+    }),
+    sliderScenario({
+      controlLabel: "Cover",
+      id: "cloud-cover-responsive",
+      target: "cloud.cover",
+    }),
+    sliderScenario({
+      controlLabel: "Puff span",
+      id: "cloud-puff-span-responsive",
+      target: "cloud.puffSpan",
+    }),
+    sliderScenario({
+      controlLabel: "Softness",
+      id: "cloud-softness-responsive",
+      target: "cloud.softness",
+    }),
+    sliderScenario({
+      controlLabel: "Haze",
+      id: "cloud-haze-responsive",
+      target: "cloud.haze",
     }),
     sliderScenario({
       controlLabel: "Solidity",

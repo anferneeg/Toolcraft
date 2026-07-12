@@ -359,13 +359,15 @@ export const appProductReadiness: ToolcraftProductReadiness = {
   mode: "product",
   productName: "Highway to Heaven",
   productSummary:
-    "A Toolcraft port of the CodePen raymarched highway shader with native scene controls and PNG export.",
+    "A Toolcraft port of the CodePen raymarched highway shader with native cloud-shaping controls and PNG export.",
   requestedBehavior:
-    "Recreate the public CodePen project as a Toolcraft app while preserving the shader look, defaults, camera controls, and fullscreen canvas behavior.",
+    "Recreate the public CodePen project as a Toolcraft app, then support an iteration that reshapes the shader toward soft cloud volumes while preserving camera controls and export.",
 };
 
 const shaderControlsBrowserTest = "browser: shader visual controls update product output";
 const shaderControlsAutomatedTest = "shader visual controls update product output";
+const cloudControlsBrowserTest = "browser: cloud shape controls update product output";
+const cloudControlsAutomatedTest = "cloud shape controls update product output";
 const imageExportBrowserTest = "browser: image export decodes selected dimensions";
 const imageExportAutomatedTest = "image export decodes selected dimensions";
 
@@ -450,6 +452,39 @@ export const appAcceptance: readonly ToolcraftComponentAcceptance[] = [
     target: "visual.grain",
     userAction: "Drag the Grain slider.",
   }),
+  ...([
+    [
+      "cloud.cover",
+      "Cover",
+      "Changing cover changes how much of the raymarched volume reads as cloud mass.",
+    ],
+    [
+      "cloud.haze",
+      "Haze",
+      "Changing haze blends the spectral highway glow toward airy cloud tint.",
+    ],
+    [
+      "cloud.puffSpan",
+      "Puff span",
+      "Changing puff span changes the size and spacing of the shader cloud puffs.",
+    ],
+    [
+      "cloud.softness",
+      "Softness",
+      "Changing softness changes the edge falloff of the rendered cloud forms.",
+    ],
+  ] as const).map(([target, label, expectedObservable]) =>
+    productControlAcceptance({
+      automatedTestName: cloudControlsAutomatedTest,
+      browserTestName: cloudControlsBrowserTest,
+      componentType: "slider",
+      expectedObservable,
+      fixture: "cloud-shaped shader settings",
+      id: target,
+      target,
+      userAction: `Drag the ${label} slider.`,
+    }),
+  ),
   productControlAcceptance({
     componentType: "slider",
     expectedObservable: "Changing solidity alters the density and sharpness of the raymarched surface.",
@@ -637,6 +672,13 @@ export const starterControlSectionInventory: readonly ToolcraftControlSectionInv
       "Luminance and grain are the reference visual uniforms that control brightness and film texture.",
     targets: ["visual.luminance", "visual.grain"],
     title: "Light & Visuals",
+  },
+  {
+    entity: "Cloud volume shaping",
+    groupingReason:
+      "Cover, haze, puff span, and softness tune the cloud-like density field as one visual entity.",
+    targets: ["cloud.cover", "cloud.haze", "cloud.puffSpan", "cloud.softness"],
+    title: "Cloud Shape",
   },
   {
     entity: "Fractal raymarch engine",
